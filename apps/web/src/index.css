@@ -1,0 +1,23 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-brand-50: oklch(0.97 0.02 165);
+  --color-brand-100: oklch(0.94 0.05 165);
+  --color-brand-300: oklch(0.8 0.12 168);
+  --color-brand-400: oklch(0.72 0.15 170);
+  --color-brand-500: oklch(0.64 0.16 172);
+  --color-brand-600: oklch(0.55 0.14 173);
+  --color-brand-700: oklch(0.45 0.11 175);
+  --color-surface: oklch(0.13 0.02 265);
+  --color-surface-raised: oklch(0.18 0.02 265);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-[#020617] text-slate-200 antialiased;
+}

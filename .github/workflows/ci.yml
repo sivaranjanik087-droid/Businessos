@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-and-typecheck:
+    name: Lint & Typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build -w packages/types
+      - run: npm run lint
+      - run: npm run typecheck -w apps/api
+      - run: npm run typecheck -w apps/web
+
+  unit-tests:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build -w packages/types
+      - run: npm test -w apps/api
+
+  e2e-tests:
+    name: E2E Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: businessos
+          POSTGRES_PASSWORD: test_pw
+          POSTGRES_DB: businessos
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U businessos"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://businessos:test_pw@localhost:5432/businessos?schema=public
+      JWT_ACCESS_SECRET: ci-test-access-secret-at-least-32-chars-long!!
+      JWT_REFRESH_SECRET: ci-test-refresh-secret-at-least-32-chars-long!
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build -w packages/types
+      - run: npx prisma migrate deploy --schema=prisma/schema.prisma
+      - run: npm run test:e2e -w apps/api
+
+  docker-build:
+    name: Docker Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build API image
+        run: docker build -f apps/api/Dockerfile -t businessos-api:test .
+      - name: Build Web image
+        run: docker build -f apps/web/Dockerfile -t businessos-web:test .
